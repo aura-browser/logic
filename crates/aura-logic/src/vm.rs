@@ -1087,6 +1087,15 @@ fn install_internal(
                 t.raw_set("region", d.region.clone())?;
                 t.raw_set("ambient", d.ambient)?;
                 t.raw_set("weather", d.weather.clone())?;
+                t.raw_set("managed", d.managed)?;
+                t.raw_set("policySummary", d.policy_summary.clone())?;
+                let locks = lua.create_table()?;
+                locks.raw_set("theme", d.lock_theme)?;
+                locks.raw_set("style", d.lock_style)?;
+                locks.raw_set("region", d.lock_region)?;
+                locks.raw_set("ambient", d.lock_ambient)?;
+                locks.raw_set("weather", d.lock_weather)?;
+                t.raw_set("locks", locks)?;
                 Ok(t)
             })?,
         )?;
@@ -1335,6 +1344,25 @@ fn install_internal(
                 actions
                     .borrow_mut()
                     .push(HostAction::Internal(InternalAction::SetWeather(weather)));
+                Ok(())
+            })?,
+        )?;
+    }
+    {
+        let actions = actions.clone();
+        internal.set(
+            "removeHistory",
+            lua.create_function(move |_, (url, visited_at): (mlua::String, i64)| {
+                let url = lua_str(&url)?;
+                if url.is_empty() || url.len() > MAX_FETCH_URL {
+                    return Err(rt("browser.internal.removeHistory: invalid URL"));
+                }
+                actions
+                    .borrow_mut()
+                    .push(HostAction::Internal(InternalAction::RemoveHistory {
+                        url,
+                        visited_at,
+                    }));
                 Ok(())
             })?,
         )?;
@@ -2547,6 +2575,7 @@ script {
     browser.internal.setRegion("japanese")
     browser.internal.setAmbient(false)
     browser.internal.setWeather("rain")
+    browser.internal.removeHistory("https://example.test/", 1700000000)
     browser.internal.open("aura://history", true)
   end
 }
@@ -2573,6 +2602,11 @@ Page { Text("x") }
         assert!(actions.iter().any(
             |a| matches!(a, HostAction::Internal(InternalAction::SetWeather(w)) if w == "rain")
         ));
+        assert!(actions.iter().any(|a| matches!(
+            a,
+            HostAction::Internal(InternalAction::RemoveHistory { url, visited_at })
+                if url == "https://example.test/" && *visited_at == 1_700_000_000
+        )));
         assert!(actions
             .iter()
             .any(|a| matches!(a, HostAction::Open { new_tab: true, .. })));
@@ -2616,6 +2650,35 @@ Page { Text("x") }
             HostAction::Internal(InternalAction::SetUiStyle(_))
                 | HostAction::Internal(InternalAction::SetRegion(_))
                 | HostAction::Internal(InternalAction::SetWeather(_))
+        )));
+    }
+
+    #[test]
+    fn internal_policy_snapshot_is_exposed() {
+        let compiled = compile_document(
+            r#"
+script {
+  function onLoad(): void
+    local s: any = browser.internal.settings()
+    local locks: any = s.locks
+    browser.setTitle(tostring(s.managed) .. "/" .. tostring(locks.theme) .. "/" .. tostring(locks.style) .. "/" .. tostring(locks.weather) .. "/" .. tostring(s.policySummary))
+  end
+}
+Page { Text("x") }
+"#,
+        )
+        .unwrap();
+        let mut cfg = test_cfg(true);
+        cfg.internal_data.managed = true;
+        cfg.internal_data.policy_summary = "Managed policies: theme forced to dark.".into();
+        cfg.internal_data.lock_theme = true;
+        cfg.internal_data.lock_weather = true;
+        let mut rt = PageRuntime::new(&compiled.lua, cfg).unwrap();
+        let _ = rt.render();
+        let actions = rt.take_actions();
+        assert!(actions.iter().any(|a| matches!(
+            a,
+            HostAction::SetTitle(t) if t == "true/true/false/true/Managed policies: theme forced to dark."
         )));
     }
 

@@ -66,6 +66,11 @@ pub enum InternalAction {
     /// Select the weather mood: `"auto"`, `"clear"`, `"rain"`, `"snow"`,
     /// `"cloudy"` or `"mist"`.
     SetWeather(String),
+    /// Remove one matching history entry (matching URL and visit time).
+    RemoveHistory {
+        url: String,
+        visited_at: i64,
+    },
 }
 
 /// Side effects requested by page scripts. The engine applies them on the
@@ -108,6 +113,15 @@ pub struct InternalData {
     pub region: String,
     pub ambient: bool,
     pub weather: String,
+    /// True when an enterprise policy file is modifying browser behaviour.
+    pub managed: bool,
+    /// Human-readable summary of active policy restrictions.
+    pub policy_summary: String,
+    pub lock_theme: bool,
+    pub lock_style: bool,
+    pub lock_region: bool,
+    pub lock_ambient: bool,
+    pub lock_weather: bool,
     pub history_count: usize,
     pub bookmark_count: usize,
     pub storage_bytes: u64,
