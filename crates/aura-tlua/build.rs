@@ -25,6 +25,13 @@ fn main() {
     {
         println!("cargo:rustc-link-lib=resolv");
     }
+    // Go's Windows c-archive runtime pulls in these system libraries.
+    #[cfg(target_os = "windows")]
+    {
+        println!("cargo:rustc-link-lib=ntdll");
+        println!("cargo:rustc-link-lib=ws2_32");
+        println!("cargo:rustc-link-lib=winmm");
+    }
     println!("cargo:rerun-if-changed={}", dir.join("libtlua.a").display());
     println!("cargo:rerun-if-changed=build.rs");
 }
