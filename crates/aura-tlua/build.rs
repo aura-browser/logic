@@ -2,7 +2,11 @@ use std::path::PathBuf;
 
 fn main() {
     // Logic repo layout: crates/aura-tlua -> ../../vendor/tlua
-    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    // Read CARGO_MANIFEST_DIR at run time (Cargo sets it for build scripts)
+    // rather than baking it in with env!, so a shared CARGO_TARGET_DIR across
+    // checkouts of this repo still resolves each checkout's own vendor/tlua.
+    let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR");
+    let dir = PathBuf::from(manifest_dir)
         .join("..")
         .join("..")
         .join("vendor")
