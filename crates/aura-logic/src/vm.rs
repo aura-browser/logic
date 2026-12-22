@@ -1367,6 +1367,27 @@ fn install_internal(
             })?,
         )?;
     }
+    // browser.toast(text) — short local toast for trusted internal pages.
+    {
+        let actions = shared.actions.clone();
+        browser.set(
+            "toast",
+            lua.create_function(move |_, text: mlua::String| {
+                let text = lua_str(&text)?;
+                let trimmed = text.trim();
+                if trimmed.is_empty() {
+                    return Err(rt("browser.toast: text is empty"));
+                }
+                if trimmed.chars().count() > 220 {
+                    return Err(rt("browser.toast: text exceeds 220 characters"));
+                }
+                actions
+                    .borrow_mut()
+                    .push(HostAction::Toast(trimmed.to_string()));
+                Ok(())
+            })?,
+        )?;
+    }
     browser.set("internal", internal)
 }
 
@@ -2680,6 +2701,58 @@ Page { Text("x") }
             a,
             HostAction::SetTitle(t) if t == "true/true/false/true/Managed policies: theme forced to dark."
         )));
+    }
+
+    #[test]
+    fn internal_toast_queues_trimmed_text_and_validates_bounds() {
+        let compiled = compile_document(
+            r#"
+script {
+  function onLoad(): void
+    local ok_empty: boolean = pcall(function() browser.toast("   ") end)
+    local ok_long: boolean = pcall(function() browser.toast(string.rep("a", 221)) end)
+    if ok_empty or ok_long then browser.toast("validation failed") end
+    browser.toast("  hello world  ")
+  end
+}
+Page { Text("x") }
+"#,
+        )
+        .unwrap();
+        let mut rt = PageRuntime::new(&compiled.lua, test_cfg(true)).unwrap();
+        let _ = rt.render();
+        let actions = rt.take_actions();
+        assert!(actions
+            .iter()
+            .any(|a| matches!(a, HostAction::Toast(t) if t == "hello world")));
+        assert!(!actions
+            .iter()
+            .any(|a| matches!(a, HostAction::Toast(t) if t == "validation failed")));
+        let toasts = actions
+            .iter()
+            .filter(|a| matches!(a, HostAction::Toast(_)))
+            .count();
+        assert_eq!(toasts, 1, "only the valid toast should be queued");
+    }
+
+    #[test]
+    fn toast_is_unavailable_to_remote_pages() {
+        let compiled = compile_document(
+            r#"
+script {
+  function onLoad(): void browser.setTitle(tostring(browser.toast)) end
+}
+Page { Text("x") }
+"#,
+        )
+        .unwrap();
+        let mut rt = PageRuntime::new(&compiled.lua, test_cfg(false)).unwrap();
+        let _ = rt.render();
+        let actions = rt.take_actions();
+        assert!(actions
+            .iter()
+            .any(|a| matches!(a, HostAction::SetTitle(t) if t == "nil")));
+        assert!(!actions.iter().any(|a| matches!(a, HostAction::Toast(_))));
     }
 
     #[test]
