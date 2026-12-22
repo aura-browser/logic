@@ -47,12 +47,20 @@ pub enum InternalAction {
     CloseTab(u64),
     ActivateTab(u64),
     SwitchSpace(u64),
-    AddBookmark { title: String, url: String },
+    AddBookmark {
+        title: String,
+        url: String,
+    },
     RemoveBookmark(u64),
     ClearHistory,
     ClearCookies,
     ClearStorage,
     SetTheme(String),
+    /// Switch the chrome/design language: `"material"` or `"glass"`.
+    SetUiStyle(String),
+    /// Switch the regional aesthetic: `"classic"`, `"chinese"`,
+    /// `"japanese"` or `"british"`.
+    SetRegion(String),
 }
 
 /// Side effects requested by page scripts. The engine applies them on the
@@ -91,6 +99,8 @@ pub struct InternalData {
     pub history: Vec<InternalHistory>,
     pub bookmarks: Vec<InternalBookmark>,
     pub theme: String,
+    pub ui_style: String,
+    pub region: String,
     pub history_count: usize,
     pub bookmark_count: usize,
     pub storage_bytes: u64,

@@ -252,7 +252,7 @@ browser.internal.tabs()                         -- [{ id, title, url, active, sp
 browser.internal.spaces()                       -- [{ id, name, active, tabCount }]
 browser.internal.history(query?)                -- [{ title, url, visitedAt }]；按标题/URL 大小写不敏感子串过滤
 browser.internal.bookmarks()                    -- [{ id, title, url, createdAt }]
-browser.internal.settings()                     -- { theme = "light"|"dark" }
+browser.internal.settings()                     -- { theme = "light"|"dark", style = "material"|"glass", region = "classic"|"chinese"|"japanese"|"british" }
 browser.internal.stats()                        -- { historyCount, bookmarkCount, tabCount, storageBytes, cookieCount }
 browser.internal.open(url, newTab?)             -- 打开 http(s) 或 aura:// 页面
 browser.internal.closeTab(id)
@@ -264,11 +264,13 @@ browser.internal.clearHistory()
 browser.internal.clearCookies()
 browser.internal.clearStorage()
 browser.internal.setTheme("light" | "dark")
+browser.internal.setUiStyle("material" | "glass")     -- Material 3 或 Liquid Glass 视觉语言
+browser.internal.setRegion("classic" | "chinese" | "japanese" | "british") -- 地域审美
 ```
 
 - 这些函数立即读取**最近一次由引擎刷新的快照**（不是实时浏览器状态）；触发的变更进入动作队列，在本次 Lua 调用返回后由引擎应用。应用后如果快照发生变化，所有内置页面会被标记重新渲染（所以页面上直接写 `ForEach(items: @(browser.internal.history(query)))` 即可自动显示最新数据，不需要手动刷新缓存）。
-- `setTheme` 同值调用是无操作，不会造成重渲染循环；切换主题会更新所有页面 VM 的 `theme` 并重新渲染它们。
-- 修改类动作（清历史/清 Cookie/清站点数据/加书签/删书签/切主题）会由引擎产生对应的 toast 提示。
+- `setTheme` / `setUiStyle` / `setRegion` 同值调用是无操作，不会造成重渲染循环；切换任意一项都会更新所有页面 VM 的 `theme` 调色板并重新渲染它们（内建页面的设置面板因此会同步刷新）。
+- 修改类动作（清历史/清 Cookie/清站点数据/加书签/删书签/切主题/切换设计语言或地域审美）会由引擎产生对应的 toast 提示（设计语言与地域切换保持安静，仅在需要时提示）。
 
 ## 4. 事件回调与手势
 

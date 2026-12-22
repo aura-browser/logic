@@ -1080,9 +1080,11 @@ fn install_internal(
         internal.set(
             "settings",
             lua.create_function(move |lua, ()| {
-                let theme = data.borrow().theme.clone();
+                let d = data.borrow();
                 let t = lua.create_table()?;
-                t.raw_set("theme", theme)?;
+                t.raw_set("theme", d.theme.clone())?;
+                t.raw_set("style", d.ui_style.clone())?;
+                t.raw_set("region", d.region.clone())?;
                 Ok(t)
             })?,
         )?;
@@ -1255,6 +1257,46 @@ fn install_internal(
                 actions
                     .borrow_mut()
                     .push(HostAction::Internal(InternalAction::SetTheme(theme)));
+                Ok(())
+            })?,
+        )?;
+    }
+    {
+        let actions = actions.clone();
+        internal.set(
+            "setUiStyle",
+            lua.create_function(move |_, style: mlua::String| {
+                let style = lua_str(&style)?;
+                if style != "material" && style != "glass" {
+                    return Err(rt(
+                        "browser.internal.setUiStyle: expected 'material' or 'glass'",
+                    ));
+                }
+                actions
+                    .borrow_mut()
+                    .push(HostAction::Internal(InternalAction::SetUiStyle(style)));
+                Ok(())
+            })?,
+        )?;
+    }
+    {
+        let actions = actions.clone();
+        internal.set(
+            "setRegion",
+            lua.create_function(move |_, region: mlua::String| {
+                let region = lua_str(&region)?;
+                if region != "classic"
+                    && region != "chinese"
+                    && region != "japanese"
+                    && region != "british"
+                {
+                    return Err(rt(
+                        "browser.internal.setRegion: expected 'classic', 'chinese', 'japanese' or 'british'",
+                    ));
+                }
+                actions
+                    .borrow_mut()
+                    .push(HostAction::Internal(InternalAction::SetRegion(region)));
                 Ok(())
             })?,
         )?;
@@ -2463,6 +2505,8 @@ script {
   function onLoad(): void
     browser.internal.addBookmark("Example", "https://example.test/")
     browser.internal.setTheme("dark")
+    browser.internal.setUiStyle("glass")
+    browser.internal.setRegion("japanese")
     browser.internal.open("aura://history", true)
   end
 }
@@ -2477,9 +2521,52 @@ Page { Text("x") }
         assert!(actions.iter().any(
             |a| matches!(a, HostAction::Internal(InternalAction::SetTheme(t)) if t == "dark")
         ));
+        assert!(actions.iter().any(
+            |a| matches!(a, HostAction::Internal(InternalAction::SetUiStyle(s)) if s == "glass")
+        ));
+        assert!(actions.iter().any(
+            |a| matches!(a, HostAction::Internal(InternalAction::SetRegion(r)) if r == "japanese")
+        ));
         assert!(actions
             .iter()
             .any(|a| matches!(a, HostAction::Open { new_tab: true, .. })));
+    }
+
+    #[test]
+    fn internal_style_setters_validate_arguments() {
+        let compiled = compile_document(
+            r#"
+script {
+  function onLoad(): void
+    local s: any = browser.internal.settings()
+    browser.setTitle(tostring(s.style) .. "/" .. tostring(s.region))
+    local ok1: boolean = pcall(function() browser.internal.setUiStyle("neon") end)
+    local ok2: boolean = pcall(function() browser.internal.setRegion("mars") end)
+    if ok1 or ok2 then browser.setTitle("accepted bad style") end
+  end
+}
+Page { Text("x") }
+"#,
+        )
+        .unwrap();
+        let mut cfg = test_cfg(true);
+        cfg.internal_data.theme = "light".into();
+        cfg.internal_data.ui_style = "material".into();
+        cfg.internal_data.region = "classic".into();
+        let mut rt = PageRuntime::new(&compiled.lua, cfg).unwrap();
+        let _ = rt.render();
+        let actions = rt.take_actions();
+        assert!(actions
+            .iter()
+            .any(|a| matches!(a, HostAction::SetTitle(t) if t == "material/classic")));
+        assert!(!actions
+            .iter()
+            .any(|a| matches!(a, HostAction::SetTitle(t) if t == "accepted bad style")));
+        assert!(!actions.iter().any(|a| matches!(
+            a,
+            HostAction::Internal(InternalAction::SetUiStyle(_))
+                | HostAction::Internal(InternalAction::SetRegion(_))
+        )));
     }
 
     #[test]
