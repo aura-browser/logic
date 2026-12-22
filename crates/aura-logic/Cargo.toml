@@ -1,0 +1,13 @@
+[package]
+name = "aura-logic"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+mlua = { version = "0.10.5", features = ["lua54", "vendored"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+aura-aui = { workspace = true }
+aura-tlua = { workspace = true }
