@@ -7,10 +7,14 @@ and turns the page's output into a validated widget tree plus a queue of
 browser side effects.
 
 This is one of three component repositories composed by the umbrella
-[`aura`](https://example.invalid/aura): `aui` (AUI rendering engine),
-`aura-logic` (this repo), and `aura-browser` (browser engine). TypeLua itself
-is an existing upstream repository (`types-lua/TypeLua`); Aura only adds one
-bridge command to it (`cmd/aura-tlua-bridge`).
+[`aura`](https://github.com/aura-browser/aura):
+[`aui`](https://github.com/aura-browser/aui) (AUI rendering engine),
+[`logic`](https://github.com/aura-browser/logic) (this repo) and
+[`browser`](https://github.com/aura-browser/browser) (browser engine).
+TypeLua itself is an existing upstream repository
+([`types-lua/TypeLua`](https://github.com/types-lua/TypeLua)); Aura only adds one
+bridge command to it (`cmd/aura-tlua-bridge`, mirrored in the
+[`aura-browser/TypeLua`](https://github.com/aura-browser/TypeLua) fork).
 
 ## Crates
 
