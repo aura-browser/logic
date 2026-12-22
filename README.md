@@ -128,7 +128,7 @@ bridge; normal builds use `vendor/tlua/`.
 ## Tests
 
 ```bash
-cargo test      # 5 tests in aura-tlua + 32 tests in aura-logic
+cargo test      # 5 tests in aura-tlua + 32 tests in aura-logic = 37 tests total
 ```
 
 Highlights: TypeLua type-erasure and diagnostics, line mapping back to
