@@ -61,6 +61,11 @@ pub enum InternalAction {
     /// Switch the regional aesthetic: `"classic"`, `"chinese"`,
     /// `"japanese"` or `"british"`.
     SetRegion(String),
+    /// Enable or disable the ambient local-time / weather backdrop.
+    SetAmbient(bool),
+    /// Select the weather mood: `"auto"`, `"clear"`, `"rain"`, `"snow"`,
+    /// `"cloudy"` or `"mist"`.
+    SetWeather(String),
 }
 
 /// Side effects requested by page scripts. The engine applies them on the
@@ -101,6 +106,8 @@ pub struct InternalData {
     pub theme: String,
     pub ui_style: String,
     pub region: String,
+    pub ambient: bool,
+    pub weather: String,
     pub history_count: usize,
     pub bookmark_count: usize,
     pub storage_bytes: u64,

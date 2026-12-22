@@ -1085,6 +1085,8 @@ fn install_internal(
                 t.raw_set("theme", d.theme.clone())?;
                 t.raw_set("style", d.ui_style.clone())?;
                 t.raw_set("region", d.region.clone())?;
+                t.raw_set("ambient", d.ambient)?;
+                t.raw_set("weather", d.weather.clone())?;
                 Ok(t)
             })?,
         )?;
@@ -1297,6 +1299,42 @@ fn install_internal(
                 actions
                     .borrow_mut()
                     .push(HostAction::Internal(InternalAction::SetRegion(region)));
+                Ok(())
+            })?,
+        )?;
+    }
+    {
+        let actions = actions.clone();
+        internal.set(
+            "setAmbient",
+            lua.create_function(move |_, enabled: bool| {
+                actions
+                    .borrow_mut()
+                    .push(HostAction::Internal(InternalAction::SetAmbient(enabled)));
+                Ok(())
+            })?,
+        )?;
+    }
+    {
+        let actions = actions.clone();
+        internal.set(
+            "setWeather",
+            lua.create_function(move |_, weather: mlua::String| {
+                let weather = lua_str(&weather)?;
+                if weather != "auto"
+                    && weather != "clear"
+                    && weather != "rain"
+                    && weather != "snow"
+                    && weather != "cloudy"
+                    && weather != "mist"
+                {
+                    return Err(rt(
+                        "browser.internal.setWeather: expected 'auto', 'clear', 'rain', 'snow', 'cloudy' or 'mist'",
+                    ));
+                }
+                actions
+                    .borrow_mut()
+                    .push(HostAction::Internal(InternalAction::SetWeather(weather)));
                 Ok(())
             })?,
         )?;
@@ -2507,6 +2545,8 @@ script {
     browser.internal.setTheme("dark")
     browser.internal.setUiStyle("glass")
     browser.internal.setRegion("japanese")
+    browser.internal.setAmbient(false)
+    browser.internal.setWeather("rain")
     browser.internal.open("aura://history", true)
   end
 }
@@ -2529,6 +2569,12 @@ Page { Text("x") }
         ));
         assert!(actions
             .iter()
+            .any(|a| matches!(a, HostAction::Internal(InternalAction::SetAmbient(false)))));
+        assert!(actions.iter().any(
+            |a| matches!(a, HostAction::Internal(InternalAction::SetWeather(w)) if w == "rain")
+        ));
+        assert!(actions
+            .iter()
             .any(|a| matches!(a, HostAction::Open { new_tab: true, .. })));
     }
 
@@ -2539,10 +2585,11 @@ Page { Text("x") }
 script {
   function onLoad(): void
     local s: any = browser.internal.settings()
-    browser.setTitle(tostring(s.style) .. "/" .. tostring(s.region))
+    browser.setTitle(tostring(s.style) .. "/" .. tostring(s.region) .. "/" .. tostring(s.ambient) .. "/" .. tostring(s.weather))
     local ok1: boolean = pcall(function() browser.internal.setUiStyle("neon") end)
     local ok2: boolean = pcall(function() browser.internal.setRegion("mars") end)
-    if ok1 or ok2 then browser.setTitle("accepted bad style") end
+    local ok3: boolean = pcall(function() browser.internal.setWeather("lava") end)
+    if ok1 or ok2 or ok3 then browser.setTitle("accepted bad style") end
   end
 }
 Page { Text("x") }
@@ -2553,12 +2600,14 @@ Page { Text("x") }
         cfg.internal_data.theme = "light".into();
         cfg.internal_data.ui_style = "material".into();
         cfg.internal_data.region = "classic".into();
+        cfg.internal_data.ambient = true;
+        cfg.internal_data.weather = "auto".into();
         let mut rt = PageRuntime::new(&compiled.lua, cfg).unwrap();
         let _ = rt.render();
         let actions = rt.take_actions();
         assert!(actions
             .iter()
-            .any(|a| matches!(a, HostAction::SetTitle(t) if t == "material/classic")));
+            .any(|a| matches!(a, HostAction::SetTitle(t) if t == "material/classic/true/auto")));
         assert!(!actions
             .iter()
             .any(|a| matches!(a, HostAction::SetTitle(t) if t == "accepted bad style")));
@@ -2566,6 +2615,7 @@ Page { Text("x") }
             a,
             HostAction::Internal(InternalAction::SetUiStyle(_))
                 | HostAction::Internal(InternalAction::SetRegion(_))
+                | HostAction::Internal(InternalAction::SetWeather(_))
         )));
     }
 
