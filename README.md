@@ -84,6 +84,7 @@ callbacks: host calls PageRuntime::call_callback / deliver_fetch / tick
   `Toast`, `Storage*`, `Internal`) that the host applies after the Lua call
   returns. Fetch results carry opaque callback handles; callbacks are stored
   in the runtime registry and removed on delivery/unload.
+- **Built-in page controls**: `browser.internal.settings()` exposes `{ theme, style, region }`; `setUiStyle("material"|"glass")` and `setRegion("classic"|"chinese"|"japanese"|"british")` queue validated actions for the engine.
 - **Storage quota**: keys 1–128 bytes, values ≤ 64 KiB, ≤ 128 keys and
   ≤ 256 KiB per origin (enforced here and again by the host).
 - **Timers**: 64 pending max, 16 ms – 1 h delay; `browser.after`.
@@ -127,7 +128,7 @@ bridge; normal builds use `vendor/tlua/`.
 ## Tests
 
 ```bash
-cargo test      # 5 tests in aura-tlua + 28 tests in aura-logic
+cargo test      # 5 tests in aura-tlua + 29 tests in aura-logic
 ```
 
 Highlights: TypeLua type-erasure and diagnostics, line mapping back to
