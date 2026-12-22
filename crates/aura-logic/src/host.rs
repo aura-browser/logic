@@ -56,7 +56,7 @@ pub enum InternalAction {
     ClearCookies,
     ClearStorage,
     SetTheme(String),
-    /// Switch the chrome/design language: `"material"` or `"glass"`.
+    /// Switch the chrome/design language: `"vintage"`, `"material"` or `"glass"`.
     SetUiStyle(String),
     /// Switch the regional aesthetic: `"classic"`, `"chinese"`,
     /// `"japanese"` or `"british"`.

@@ -1278,9 +1278,9 @@ fn install_internal(
             "setUiStyle",
             lua.create_function(move |_, style: mlua::String| {
                 let style = lua_str(&style)?;
-                if style != "material" && style != "glass" {
+                if style != "vintage" && style != "material" && style != "glass" {
                     return Err(rt(
-                        "browser.internal.setUiStyle: expected 'material' or 'glass'",
+                        "browser.internal.setUiStyle: expected 'vintage', 'material' or 'glass'",
                     ));
                 }
                 actions
@@ -2593,6 +2593,7 @@ script {
     browser.internal.addBookmark("Example", "https://example.test/")
     browser.internal.setTheme("dark")
     browser.internal.setUiStyle("glass")
+    browser.internal.setUiStyle("vintage")
     browser.internal.setRegion("japanese")
     browser.internal.setAmbient(false)
     browser.internal.setWeather("rain")
@@ -2627,6 +2628,10 @@ Page { Text("x") }
             a,
             HostAction::Internal(InternalAction::RemoveHistory { url, visited_at })
                 if url == "https://example.test/" && *visited_at == 1_700_000_000
+        )));
+        assert!(actions.iter().any(|a| matches!(
+            a,
+            HostAction::Internal(InternalAction::SetUiStyle(s)) if s == "vintage"
         )));
         assert!(actions
             .iter()
