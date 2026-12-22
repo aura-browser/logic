@@ -313,4 +313,4 @@ end
 
 ---
 
-更完整的组件属性/布局规则见 [aui-language.md](../../aui/docs/aui-language.md)，安全模型细节见 [security.md](../../../docs/security.md)（umbrella 仓库）。
+更完整的组件属性/布局规则见 [aui-language.md](../../aui/docs/aui-language.md)，安全模型细节见 umbrella 仓库的 `docs/security.md`。
