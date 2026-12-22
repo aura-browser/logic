@@ -252,7 +252,7 @@ browser.internal.tabs()                         -- [{ id, title, url, active, sp
 browser.internal.spaces()                       -- [{ id, name, active, tabCount }]
 browser.internal.history(query?)                -- [{ title, url, visitedAt }]；按标题/URL 大小写不敏感子串过滤
 browser.internal.bookmarks()                    -- [{ id, title, url, createdAt }]
-browser.internal.settings()                     -- { theme = "light"|"dark", style = "material"|"glass", region = "classic"|"chinese"|"japanese"|"british", ambient = true|false, weather = "auto"|"clear"|"rain"|"snow"|"cloudy"|"mist" }
+browser.internal.settings()                     -- { theme, style, region, ambient, weather, managed, policySummary, locks = { theme, style, region, ambient, weather } }
 browser.internal.stats()                        -- { historyCount, bookmarkCount, tabCount, storageBytes, cookieCount }
 browser.internal.open(url, newTab?)             -- 打开 http(s) 或 aura:// 页面
 browser.internal.closeTab(id)
@@ -268,11 +268,13 @@ browser.internal.setUiStyle("material" | "glass")     -- Material 3 或 Liquid G
 browser.internal.setRegion("classic" | "chinese" | "japanese" | "british") -- 地域审美
 browser.internal.setAmbient(true | false)               -- 本地时间/天气氛围（默认开启）
 browser.internal.setWeather("auto" | "clear" | "rain" | "snow" | "cloudy" | "mist") -- 天气氛围
+browser.internal.removeHistory(url, visitedAt)  -- 删除匹配 URL 与访问时间的一条历史记录
 ```
 
 - 这些函数立即读取**最近一次由引擎刷新的快照**（不是实时浏览器状态）；触发的变更进入动作队列，在本次 Lua 调用返回后由引擎应用。应用后如果快照发生变化，所有内置页面会被标记重新渲染（所以页面上直接写 `ForEach(items: @(browser.internal.history(query)))` 即可自动显示最新数据，不需要手动刷新缓存）。
 - `setTheme` / `setUiStyle` / `setRegion` 同值调用是无操作，不会造成重渲染循环；切换任意一项都会更新所有页面 VM 的 `theme` 调色板并重新渲染它们（内建页面的设置面板因此会同步刷新）。
 - `setAmbient` / `setWeather` 只更新设置与内置页面快照（不重写页面主题），错误或未知取值会被拒绝；氛围效果完全在本地绘制，仅读取设备时钟，不发起网络请求、不访问位置。
+- `settings()` 还包含 `managed`、`policySummary` 与 `locks` 表：当企业策略文件生效时，被 `force_*` 锁定的项目在引擎层拒绝修改（`setTheme`/`setUiStyle`/`setRegion`/`setAmbient`/`setWeather` 均成为无操作），内置 Settings 页面据此展示「Managed by your organization」并禁用对应控件。
 - 修改类动作（清历史/清 Cookie/清站点数据/加书签/删书签/切主题/切换设计语言或地域审美/氛围偏好）保持安静或由引擎按需提示；设计语言、地域与氛围切换不弹出干扰性 toast。
 
 ## 4. 事件回调与手势
